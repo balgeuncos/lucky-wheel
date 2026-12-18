@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>럭키 휠 룰렛</title>
+<meta name="claude:search" content="A casino-style lucky wheel roulette app for a class festival booth. Tap SPIN and a 24-slot wheel with multipliers, blank slots, a rock-paper-scissors slot and a gold jackpot spins with sound and lights, then shows the result. Also known as a prize wheel, money wheel or Big Six wheel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700;900&family=Noto+Serif+KR:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--felt:#0d3322;--felt2:#071a11;--gold:#e2bd5c;--gold2:#a8792a;--cream:#f4e9cf;--ink:#16130f;--red:#a3202f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 30%,var(--felt) 0%,var(--felt2) 75%) fixed;color:var(--cream);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.serif{font-family:"Noto Serif KR",serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;max-width:1240px;margin:0 auto}
+header h1{margin:0;font-size:clamp(20px,4vw,28px);line-height:1.05;color:var(--gold);letter-spacing:.04em}
+header h1 small{display:block;font:700 12px "Noto Sans KR",sans-serif;color:#cdb27c;letter-spacing:.08em;margin-bottom:2px}
+.tools{display:flex;gap:8px}
+.tbtn{min-width:44px;height:44px;padding:0 12px;border-radius:22px;border:1px solid #cdb27c66;background:#00000040;color:var(--cream);font-size:14px}
+</style>
+<header>
+  <h1 class="serif"><small>LAST CHANCE</small>LUCKY WHEEL</h1>
+  <div class="tools">
+    <button class="tbtn" id="sndBtn" aria-pressed="true">소리 켬</button>
+    <button class="tbtn" id="fsBtn">전체화면</button>
+  </div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:4px 16px 32px;display:flex;justify-content:center}
+.stage{display:flex;flex-direction:column;align-items:center;gap:18px}
+.wrap{position:relative;width:min(92vw,calc(100vh - 230px),760px);aspect-ratio:1}
+.wrap canvas{position:absolute;inset:0;width:100%;height:100%;will-change:transform}
+.wrap svg.rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.lamp{fill:#5a4a24;transition:fill .15s}
+.lamp.on{fill:#ffe9a3;filter:drop-shadow(0 0 2px #ffd56a)}
+.pointer{position:absolute;left:50%;top:-4.5%;width:9%;transform-origin:50% 15%;translate:-50% 0;z-index:3;filter:drop-shadow(0 3px 3px #0008)}
+.pointer.kick{animation:kick .12s ease-out}
+@keyframes kick{30%{rotate:-14deg}100%{rotate:0}}
+.hub{position:absolute;inset:21%;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(circle at 50% 40%,#3a1a1e,#1c0c0e 70%);border:2px solid #cdb27c;box-shadow:inset 0 0 0 6px #1c0c0e,inset 0 0 0 7px #cdb27c55;pointer-events:none}
+.hub .t1{font-size:clamp(9px,1.8vw,13px);letter-spacing:.3em;color:#cdb27c}
+.hub .t2{font-size:clamp(16px,4vw,30px);font-weight:900;color:var(--cream);line-height:1.1;margin:4px 0 10px}
+.hubbtn{pointer-events:auto;width:40%;aspect-ratio:1;border-radius:50%;border:2px solid #fff1b8;background:radial-gradient(circle at 40% 35%,#fff6d6,var(--gold) 55%,var(--gold2));color:#3a2a08;font:900 clamp(13px,2.8vw,22px) "Noto Serif KR",serif;box-shadow:0 4px 14px #0009,0 0 0 4px #00000055}
+.hubbtn:active{scale:.95}
+.hubbtn:disabled{filter:grayscale(.4) brightness(.8);cursor:default}
+.hub .t3{font-size:clamp(10px,1.7vw,13px);color:var(--gold);margin-top:10px;font-weight:700}
+.spin{width:min(92vw,420px);height:64px;border-radius:32px;border:2px solid #fff1b8;background:linear-gradient(180deg,#fff1b8,var(--gold) 45%,var(--gold2));color:#3a2a08;font:900 24px "Noto Serif KR",serif;letter-spacing:.12em;box-shadow:0 6px 18px #0008}
+.spin:disabled{filter:brightness(.7)}
+.hint{font-size:13px;color:#cdb27c;text-align:center}
+</style>
+<main>
+<section class="stage">
+  <div class="wrap" id="wrap">
+    <canvas id="wheel" aria-label="룰렛판"></canvas>
+    <svg class="rim" viewBox="0 0 200 200" id="rim" aria-hidden="true"></svg>
+    <svg class="pointer" id="pointer" viewBox="0 0 40 52" aria-hidden="true"><defs><linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e2bd5c"/><stop offset="1" stop-color="#a8792a"/></linearGradient></defs><path d="M20 50 L4 10 A16 16 0 1 1 36 10 Z" fill="url(#pg)" stroke="#5a3f10" stroke-width="1.5"/><circle cx="20" cy="15" r="5" fill="#a3202f" stroke="#5a3f10"/></svg>
+    <div class="hub">
+      <div class="t1">LAST CHANCE</div>
+      <div class="t2 serif">LUCKY<br>WHEEL</div>
+      <button class="hubbtn" id="hubBtn">SPIN</button>
+      <div class="t3">★ GOLD ×20 ★</div>
+    </div>
+  </div>
+  <button class="spin" id="spinBtn">SPIN!</button>
+  <div class="hint">스페이스바나 엔터를 눌러도 돌아가요 · 결과는 완전 무작위</div>
+</section>
+
+
+</main>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:#000b}
+.ov.show{display:flex}
+.res{width:min(520px,100%);border-radius:24px;padding:28px 22px 22px;text-align:center;border:2px solid #cdb27c;background:#13241a;box-shadow:0 20px 60px #000;animation:pop .35s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{scale:.6;opacity:0}}
+.res.shake{animation:pop .35s cubic-bezier(.2,1.6,.4,1),shake .5s .3s}
+@keyframes shake{20%,60%{translate:-10px 0}40%,80%{translate:10px 0}}
+.res.gold{background:linear-gradient(135deg,#fff1b8,#e2bd5c 45%,#a8792a);color:#3a2a08;border-color:#fff1b8;animation:pop .35s cubic-bezier(.2,1.6,.4,1),glow 1s infinite alternate}
+@keyframes glow{to{box-shadow:0 0 70px #ffd56a,0 20px 60px #000}}
+.res .big{font:900 clamp(64px,18vw,120px)/1 "Noto Serif KR",serif}
+.res .ttl{font:900 clamp(22px,6vw,34px) "Noto Serif KR",serif;margin-top:6px}
+.res .say{margin-top:10px;font-size:18px;font-weight:700}
+.res .rule{margin-top:8px;font-size:15px;opacity:.85}
+.res .mybet{margin-top:12px;padding:10px;border-radius:12px;background:#0004;font-size:16px}
+.res.gold .mybet{background:#fff6}
+.res .row{display:flex;gap:10px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.res .row button{min-height:52px;padding:0 22px;border-radius:26px;border:2px solid #cdb27c;background:#0005;color:inherit;font-weight:900;font-size:17px}
+.res .row button.main{background:linear-gradient(180deg,#fff1b8,#e2bd5c 45%,#a8792a);color:#3a2a08;border-color:#fff1b8}
+.hand{font-size:clamp(80px,22vw,130px);line-height:1.1}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:30}
+</style>
+<div class="ov" id="ov"><div class="res" id="res"></div></div>
+<canvas id="fx"></canvas>
+
+<script>
+{
+const SEQ=[20,'X',2,5,2,7,2,10,2,5,2,7,'R',2,5,2,'X',2,10,7,2,5,2,'X'];
+const N=SEQ.length, STEP=360/N;
+const COL={2:'#16130f',5:'#a3202f',7:'#2f6b45',10:'#4b2a6e',20:'gold',X:'#d8d2c6',R:'#1e4f63'};
+const TXT={2:'#f4e9cf',5:'#f4e9cf',7:'#f4e9cf',10:'#f4e9cf',20:'#3a2a08',X:'#4a443b',R:'#f4e9cf'};
+const SPOTS=[{m:2,max:10,n:10},{m:5,max:5,n:4},{m:7,max:4,n:3},{m:10,max:3,n:2},{m:20,max:2,n:1}];
+const NAME={2:'×2',5:'×5',7:'LUCKY ×7',10:'×10',20:'GOLD ×20',X:'꽝',R:'가위바위보'};
+const $=id=>document.getElementById(id);
+const pick=a=>a[rnd(a.length)];
+function rnd(n){const u=new Uint32Array(1);const lim=Math.floor(4294967296/n)*n;do{crypto.getRandomValues(u)}while(u[0]>=lim);return u[0]%n}
+
+/* ---------- wheel drawing ---------- */
+const cv=$('wheel'), ctx=cv.getContext('2d');
+function draw(){
+  const s=cv.clientWidth, d=window.devicePixelRatio||1;
+  cv.width=s*d; cv.height=s*d; ctx.setTransform(d,0,0,d,0,0);
+  const c=s/2, R=s/2*0.905, Ri=R*0.6, a=STEP*Math.PI/180;
+  ctx.clearRect(0,0,s,s);
+  for(let i=0;i<N;i++){
+    const m=SEQ[i];
+    ctx.save(); ctx.translate(c,c); ctx.rotate(i*a);
+    ctx.beginPath(); ctx.arc(0,0,R,-Math.PI/2-a/2,-Math.PI/2+a/2); ctx.arc(0,0,Ri,-Math.PI/2+a/2,-Math.PI/2-a/2,true); ctx.closePath();
+    if(m===20){const g=ctx.createLinearGradient(-R*.13,-R,R*.13,-Ri);g.addColorStop(0,'#fff1b8');g.addColorStop(.45,'#e2bd5c');g.addColorStop(1,'#a8792a');ctx.fillStyle=g}else ctx.fillStyle=COL[m];
+    ctx.fill(); ctx.lineWidth=m===20?3:1.2; ctx.strokeStyle='#cdb27c'; ctx.stroke();
+    ctx.fillStyle=TXT[m]; ctx.textAlign='center'; ctx.textBaseline='middle';
+    if(m==='X'){
+      ctx.font=`900 ${R*.12}px "Noto Sans KR",sans-serif`; ctx.fillText('꽝',0,-R*.83);
+      ctx.fillStyle='#a3202f'; ctx.font=`700 ${R*.042}px "Noto Sans KR",sans-serif`; ctx.fillText('BOOM',0,-R*.68);
+    }else if(m==='R'){
+      ctx.font=`${R*.1}px sans-serif`; ctx.fillText('✌️',0,-R*.84);
+      ctx.font=`700 ${R*.036}px "Noto Sans KR",sans-serif`; ctx.fillText('가위바위보',0,-R*.68);
+    }else{
+      ctx.font=`900 ${m<10?R*.105:R*.088}px "Noto Serif KR",serif`; ctx.fillText('×'+m,0,-R*.83);
+      ctx.fillStyle=m===20?'#3a2a08':'#cdb27c';
+      ctx.font=`700 ${m===20?R*.07:R*.034}px "Noto Sans KR",sans-serif`;
+      ctx.fillText(m===20?'★':m===7?'LUCKY':'◆',0,-R*.68);
+    }
+    ctx.restore();
+  }
+  ctx.beginPath(); ctx.arc(c,c,Ri,0,Math.PI*2); ctx.fillStyle='#1c0c0e'; ctx.fill(); ctx.lineWidth=2; ctx.strokeStyle='#cdb27c'; ctx.stroke();
+}
+const rim=$('rim');
+rim.innerHTML='<circle cx="100" cy="100" r="95.6" fill="none" stroke="#16130f" stroke-width="8"/><circle cx="100" cy="100" r="99.4" fill="none" stroke="#cdb27c" stroke-width="1"/><circle cx="100" cy="100" r="91.6" fill="none" stroke="#cdb27c" stroke-width="1"/>'+
+  Array.from({length:N},(_,k)=>{const t=(k+.5)*STEP*Math.PI/180;return `<circle class="lamp" cx="${(100+95.6*Math.sin(t)).toFixed(2)}" cy="${(100-95.6*Math.cos(t)).toFixed(2)}" r="2.2"/>`}).join('');
+const lamps=[...rim.querySelectorAll('.lamp')];
+let lampMode='idle', lampTick=0;
+setInterval(()=>{lampTick++;lamps.forEach((l,k)=>{let on;
+  if(lampMode==='jackpot')on=lampTick%2===0;
+  else if(lampMode==='spin')on=(k+lampTick)%3===0;
+  else on=(k+lampTick)%2===0;
+  l.classList.toggle('on',on)})},lampMode==='spin'?90:400);
+setInterval(()=>{if(lampMode==='spin'){lampTick++;lamps.forEach((l,k)=>l.classList.toggle('on',(k+lampTick)%3===0))}},90);
+
+/* ---------- sound ---------- */
+let ac=null, soundOn=true;
+function A(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
+function tone(f,t0,dur,type='square',vol=.08,f2){const a=A();if(!a||!soundOn)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.setValueAtTime(f,a.currentTime+t0);if(f2)o.frequency.exponentialRampToValueAtTime(f2,a.currentTime+t0+dur);g.gain.setValueAtTime(vol,a.currentTime+t0);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+t0+dur);o.connect(g).connect(a.destination);o.start(a.currentTime+t0);o.stop(a.currentTime+t0+dur+.02)}
+const SND={
+  tick:()=>tone(1700,0,.025,'square',.05),
+  boom:()=>{tone(330,0,.16,'sawtooth',.12);tone(250,.2,.35,'sawtooth',.12,120)},
+  win:()=>[523,659,784,1047].forEach((f,i)=>tone(f,i*.11,.22,'triangle',.14)),
+  jack:()=>{for(let r=0;r<3;r++)[523,659,784,1047,1319].forEach((f,i)=>tone(f,r*.55+i*.08,.25,'triangle',.13));tone(2093,1.7,.9,'sine',.1)},
+  rps:()=>[600,800,1000].forEach((f,i)=>tone(f,i*.09,.12,'square',.08)),
+  beat:(h)=>tone(h?988:660,0,.14,'triangle',.15)
+};
+
+/* ---------- spin ---------- */
+let rot=0, spinning=false;
+const ptr=$('pointer');
+function slotAt(r){return Math.round((((-r)%360)+360)%360/STEP)%N}
+function spin(){
+  if(spinning)return; A(); spinning=true; setBtns(true); lampMode='spin';
+  const i=rnd(N), off=(rnd(1000)/1000-.5)*STEP*.72;
+  const want=((-(i*STEP+off))%360+360)%360;
+  const start=rot, base=start+360*(6+rnd(2));
+  const end=base+((want-(base%360))%360+360)%360;
+  const dur=5200+rnd(1200), t0=performance.now();
+  let lastB=Math.floor((start+STEP/2)/STEP), lastT=0;
+  function frame(now){
+    const t=Math.min(1,(now-t0)/dur), e=1-(1-t)**4;
+    rot=start+(end-start)*e; cv.style.transform=`rotate(${rot}deg)`;
+    const b=Math.floor((rot+STEP/2)/STEP);
+    if(b!==lastB&&now-lastT>35){lastB=b;lastT=now;SND.tick();ptr.classList.remove('kick');void ptr.offsetWidth;ptr.classList.add('kick')}
+    if(t<1)requestAnimationFrame(frame);else done(slotAt(rot));
+  }
+  requestAnimationFrame(frame);
+}
+function setBtns(d){$('spinBtn').disabled=d;$('hubBtn').disabled=d;$('spinBtn').textContent=d?'두구두구두구…':'SPIN!'}
+
+/* ---------- result ---------- */
+const bet=null;
+function done(i){
+  spinning=false; const m=SEQ[i];
+  setTimeout(()=>showResult(m,i),350);
+}
+const res=$('res'), ov=$('ov');
+function myBetLine(m){
+  if(!bet)return '';
+  const b=`${NAME[bet.m]}에 ${bet.c}칩`;
+  if(m===bet.m)return `<div class="mybet">${b} → <b>${bet.c*bet.m}칩 지급!</b></div>`;
+  if(m==='R')return `<div class="mybet">${b} → 가위바위보 이기면 <b>${bet.c*3}칩</b> · 지면 회수</div>`;
+  return `<div class="mybet">${b} → 칩 회수</div>`;
+}
+function showResult(m,i){
+  res.className='res'; let h='';
+  if(m===20){
+    res.classList.add('gold'); lampMode='jackpot'; SND.jack(); confetti(220,true);
+    h=`<div class="big">×20</div><div class="ttl">JACKPOT!!</div><div class="say">"잭팟!! 다 같이 박수~!"</div><div class="rule">GOLD에 건 손님: 건 칩 × 20</div>`;
+  }else if(m==='X'){
+    res.classList.add('shake'); lampMode='idle'; SND.boom();
+    const heaven=(i===1||i===N-1);
+    h=`<div class="big" style="color:#d8d2c6">꽝!</div><div class="ttl">BOOM</div><div class="say">"${heaven?'천국 바로 옆은 지옥~!':pick(['삐빅~ 꽝!','아이고~ 꽝입니다!','하우스가 웃습니다~'])}"</div><div class="rule">걸린 칩은 모두 하우스로</div>`;
+  }else if(m==='R'){
+    lampMode='idle'; SND.rps();
+    h=`<div class="big">✌️</div><div class="ttl">가위바위보 찬스!</div><div class="say">"건 사람 모두 딜러와 대결!"</div><div class="rule">이기면 건 칩 <b>×3</b> · 지면 회수 · 비기면 다시</div>`;
+  }else{
+    lampMode='idle'; SND.win(); confetti(m>=7?120:60,false);
+    const ttl={2:'WIN!',5:'NICE ×5!',7:'LUCKY SEVEN!',10:'BIG WIN ×10!'}[m];
+    h=`<div class="big" style="color:${m===2?'#f4e9cf':COL[m]==='#16130f'?'#f4e9cf':'#f4e9cf'}">×${m}</div><div class="ttl" style="color:var(--gold)">${ttl}</div><div class="say">"${pick(['축하합니다!','칩 나갑니다~','오늘 운 좋으시네요!'])}"</div><div class="rule">×${m}에 건 손님: 건 칩 × ${m}</div>`;
+  }
+  h+=myBetLine(m);
+  h+=`<div class="row">${m==='R'?'<button class="main" id="rpsGo">딜러 손 공개!</button>':''}<button class="${m==='R'?'':'main'}" id="closeR">다음 손님</button></div>`;
+  res.innerHTML=h; ov.classList.add('show');
+  $('closeR').onclick=closeRes;
+  if(m==='R')$('rpsGo').onclick=rps;
+}
+function closeRes(){ov.classList.remove('show');lampMode='idle';setBtns(false);$('spinBtn').focus()}
+function rps(){
+  const words=['가위','바위','보!'];
+  let k=0; res.innerHTML=`<div class="ttl">손님들 손 준비!</div><div class="big" id="cd" style="margin:14px 0">…</div>`;
+  const cd=$('cd');
+  const iv=setInterval(()=>{
+    if(k<3){cd.textContent=words[k];SND.beat(k===2);k++;return}
+    clearInterval(iv);
+    const hands=[['✌️','가위'],['✊','바위'],['🖐️','보']], d=hands[rnd(3)];
+    res.innerHTML=`<div class="ttl">딜러는…</div><div class="hand">${d[0]}</div><div class="ttl" style="color:var(--gold)">${d[1]}!</div><div class="rule">딜러를 이긴 손님 <b>×3</b> · 진 손님 회수 · 비긴 손님은 다시!</div>${bet?`<div class="mybet">${NAME[bet.m]}에 ${bet.c}칩 → 이기면 <b>${bet.c*3}칩</b></div>`:''}<div class="row"><button id="again">비긴 손님 다시</button><button class="main" id="closeR">다음 손님</button></div>`;
+    SND.win(); $('closeR').onclick=closeRes; $('again').onclick=rps;
+  },650);
+}
+
+/* ---------- confetti ---------- */
+const fx=$('fx'), fc=fx.getContext('2d'); let parts=[], fxOn=false;
+function confetti(n,gold){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  fx.width=innerWidth;fx.height=innerHeight;
+  const cols=gold?['#fff1b8','#e2bd5c','#ffd56a','#a8792a','#fff']:['#e2bd5c','#a3202f','#f4e9cf','#2f6b45'];
+  for(let k=0;k<n;k++)parts.push({x:innerWidth/2,y:innerHeight*.45,vx:(Math.random()-.5)*16,vy:-Math.random()*16-4,s:Math.random()*7+4,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[k%cols.length],l:0});
+  if(!fxOn){fxOn=true;requestAnimationFrame(fxLoop)}
+}
+function fxLoop(){
+  fc.clearRect(0,0,fx.width,fx.height);
+  parts=parts.filter(p=>p.l<200&&p.y<fx.height+20);
+  for(const p of parts){p.l++;p.vy+=.35;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;fc.save();fc.translate(p.x,p.y);fc.rotate(p.r);fc.fillStyle=p.c;fc.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);fc.restore()}
+  if(parts.length)requestAnimationFrame(fxLoop);else{fxOn=false;fc.clearRect(0,0,fx.width,fx.height)}
+}
+
+/* ---------- wiring ---------- */
+$('spinBtn').onclick=spin; $('hubBtn').onclick=spin;
+document.addEventListener('keydown',e=>{if((e.code==='Space'||e.code==='Enter')&&!e.target.closest('button')){e.preventDefault();ov.classList.contains('show')?closeRes():spin()}});
+$('sndBtn').onclick=()=>{soundOn=!soundOn;$('sndBtn').textContent=soundOn?'소리 켬':'소리 끔';$('sndBtn').setAttribute('aria-pressed',String(soundOn));if(soundOn){A();SND.tick()}};
+$('fsBtn').onclick=()=>{try{const p=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();p&&p.catch&&p.catch(()=>{})}catch(e){}};
+const ro=new ResizeObserver(draw); ro.observe(cv);
+if(document.fonts)document.fonts.ready.then(draw);
+draw();
+}
+</script>
+</body>
+</html>
